@@ -382,6 +382,13 @@ const products = [
   {id:691, name:"Rosca de Reyes", sub:"Tradicional", cat:"temporada", desc:"Rosca de Reyes tradicional. 4 monitos.", size:"Mediana", persons:"12", price:"$400", kw:"rosca de reyes tradicional reyes monito monitos 6 de enero temporada mediana"},
   {id:692, name:"Rosca de Reyes", sub:"Tradicional", cat:"temporada", desc:"Rosca de Reyes tradicional. 3 monitos.", size:"Chica", persons:"6", price:"$250", kw:"rosca de reyes tradicional reyes monito monitos 6 de enero temporada chica"},
   {id:693, name:"Rosca de Reyes", sub:"Tradicional", cat:"temporada", desc:"Rosca de Reyes tradicional.", size:"Individual", persons:"1", price:"$65", kw:"rosca de reyes tradicional reyes monito monitos 6 de enero temporada individual"},
+  // ── TEMPORADA: NAVIDAD ───────────────────────────────────────────
+  {id:694, name:"Pastel Navideño", sub:"", cat:"temporada", desc:"Decoración navideña con galletas e impresiones.", size:'8"', persons:"8–10", price:"$650", kw:"navidad navideño navideña navideños christmas pastel navideño galletas impresiones decoracion navideña temporada diciembre 8 pulgadas clasico"},
+  {id:695, name:"Pastel Navideño", sub:"Napolitano", cat:"temporada", desc:"Napolitano con decoración navideña, galletas e impresiones.", size:'8"', persons:"8–10", price:"$750", note:"No es la versión oficial de los productos de Navidad", kw:"navidad navideño navideña navideños christmas pastel navideño galletas impresiones decoracion navideña temporada diciembre 8 pulgadas napolitano"},
+  {id:696, name:"Pastel Navideño", sub:"Baileys", cat:"temporada", desc:"Relleno de crema de Baileys, ganache y almendra. Decoración navideña con galletas e impresiones.", size:'8"', persons:"8–10", price:"$600", kw:"navidad navideño navideña navideños christmas pastel navideño galletas impresiones decoracion navideña temporada diciembre 8 pulgadas baileys crema de baileys ganache almendra"},
+  {id:697, name:"Pastel Navideño", sub:"Combinado", cat:"temporada", desc:"Combinado relleno de flan y cheesecake. Decoración navideña con galletas e impresiones.", size:'8"', persons:"8–10", price:"$750", kw:"navidad navideño navideña navideños christmas pastel navideño galletas impresiones decoracion navideña temporada diciembre 8 pulgadas combinado flan cheesecake queso"},
+  {id:698, name:"Pastel Navideño", sub:"Vainilla 3 Mermeladas", cat:"temporada", desc:"Vainilla rellena de mermelada de frambuesa, fresa y cereza. Decoración navideña con galletas e impresiones.", size:'8"', persons:"8–10", price:"$600", kw:"navidad navideño navideña navideños christmas pastel navideño galletas impresiones decoracion navideña temporada diciembre 8 pulgadas vainilla mermelada frambuesa fresa cereza tres mermeladas"},
+  {id:699, name:"Pastel Navideño", sub:"Vainilla Lotus", cat:"temporada", desc:"Vainilla con crema de queso de Lotus. Decoración navideña con galletas e impresiones.", size:'8"', persons:"8–10", price:"$600", kw:"navidad navideño navideña navideños christmas pastel navideño galletas impresiones decoracion navideña temporada diciembre 8 pulgadas vainilla lotus galleta biscoff crema de queso"},
 
   // ── PASTELES DE PISOS ─────────────────────────────────────────
   {id:15, name:"Pastel 2 Pisos — A",    sub:"Inferior 10\" + Superior 6\"", cat:"pisos", desc:"Depósito de bases $350 (devuelto con nota). Sabores y rellenos a elección. Precio a cotizar.", size:"2 pisos", persons:"~50", price:"$2,800", note:"Depósito bases $350", kw:"boda wedding cake dos pisos"},
@@ -1274,7 +1281,7 @@ function render() {
       </div>`;
     };
     if (activeFilter === 'temporada') {
-      const secs = [['Día de Muertos', p => /muerto/i.test(p.name)], ['Día de Reyes', p => /reyes/i.test(p.name)]];
+      const secs = [['Navidad', p => /navide/i.test(p.name)], ['Día de Muertos', p => /muerto/i.test(p.name)], ['Día de Reyes', p => /reyes/i.test(p.name)]];
       const used = new Set();
       let html = '';
       secs.forEach(([t, fn]) => {
@@ -1621,7 +1628,7 @@ render();
 </div>
 
 <!-- TEMPORADA -->
-<div class="guia-block" data-keywords="temporada rosca de reyes reyes monitos estacional edicion especial navidad halloween dia de muertos san valentin pan de muerto tradicional inyectado relleno queso mini precio cotizar">
+<div class="guia-block" data-keywords="temporada pastel navideño navidad rosca de reyes reyes monitos estacional edicion especial navidad halloween dia de muertos san valentin pan de muerto tradicional inyectado relleno queso mini precio cotizar">
   <div class="guia-block-title" onclick="toggleBlock(this)">
     <span>Pasteles de Temporada</span>
     <span class="toggle-icon">+</span>
@@ -1633,6 +1640,13 @@ render();
     <table class="guia-table">
       <thead><tr><th>Producto</th><th>Medida</th><th>Precio</th><th>Nota</th></tr></thead>
       <tbody>
+        <tr class="season-row"><td colspan="4">Navidad · Pasteles de 8" (8 a 10 personas)</td></tr>
+        <tr><td>Pastel Navideño</td><td>8"</td><td class="precio">$650</td><td class="nota">Galletas e impresiones</td></tr>
+        <tr><td>Pastel Navideño Napolitano</td><td>8"</td><td class="precio">$750</td><td class="nota">No es la versión oficial de los productos de Navidad</td></tr>
+        <tr><td>Pastel Navideño Baileys</td><td>8"</td><td class="precio">$600</td><td class="nota">Crema de Baileys, ganache y almendra</td></tr>
+        <tr><td>Pastel Navideño Combinado</td><td>8"</td><td class="precio">$750</td><td class="nota">Relleno de flan y cheesecake</td></tr>
+        <tr><td>Pastel Navideño Vainilla 3 Mermeladas</td><td>8"</td><td class="precio">$600</td><td class="nota">Mermelada de frambuesa, fresa y cereza</td></tr>
+        <tr><td>Pastel Navideño Vainilla Lotus</td><td>8"</td><td class="precio">$600</td><td class="nota">Crema de queso de Lotus</td></tr>
         <tr class="season-row"><td colspan="4">Día de Muertos</td></tr>
         <tr><td>Pan de Muerto Tradicional</td><td>Pieza</td><td class="precio">$40</td><td></td></tr>
         <tr><td>Pan de Muerto Relleno Queso</td><td>Pieza</td><td class="precio">$100</td><td class="nota">Los que van en vitrina</td></tr>
