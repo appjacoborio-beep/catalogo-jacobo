@@ -161,6 +161,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',syste
 .toggle-icon{font-size:18px;font-weight:300;color:var(--text3);line-height:1;transition:transform .2s;display:inline-block}
 .guia-block-title.open .toggle-icon{content:'−';transform:none}
 
+.adm-plus{width:34px;height:34px;border-radius:50%;border:none;background:#0071e3;color:#fff;font-size:22px;line-height:1;cursor:pointer;flex:0 0 auto}
+.adm-plus.on{background:#1a7f37}
+.adm-menu button{display:block;width:100%;text-align:left;padding:13px 14px;margin-top:8px;border:.5px solid #d2d2d7;border-radius:12px;background:#fff;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit}
+.adm-menu button small{display:block;font-weight:400;color:#6e6e73;font-size:12px;margin-top:2px}
+@media(max-width:520px){.adm-plus{order:2}.brand{flex:1}}
 .adm-row{display:flex;gap:6px;margin-top:8px}
 .adm-row button{flex:1;height:30px;border-radius:8px;border:.5px solid var(--border2);background:#fff;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
 .adm-row button.off{color:#c00;border-color:rgba(200,0,0,.3)}
@@ -218,6 +223,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',syste
     <button class="nav-tab" onclick="switchView('disenos',this)">🎨 Diseños</button>
     <button class="nav-tab" onclick="switchView('porciones',this)">📐 Porciones</button>
   </nav>
+  <button class="adm-plus" id="adm-plus" onclick="abrirMenuAdmin()" title="Administrar productos">＋</button>
 </header>
 
 <div id="catalog-section">
@@ -1310,16 +1316,12 @@ function render() {
       </div>`;
     };
     if (activeFilter === 'temporada') {
-      const secs = [['Navidad', p => /navide/i.test(p.name)], ['Día de Muertos', p => /muerto/i.test(p.name)], ['Día de Reyes', p => /reyes/i.test(p.name)]];
-      const used = new Set();
       let html = '';
-      secs.forEach(([t, fn]) => {
-        const items = filtered.filter(fn);
-        items.forEach(p => used.add(p.id));
+      const orden = seccionesTemporada().concat(['Otros']);
+      orden.forEach(t => {
+        const items = filtered.filter(p => seccionDe(p) === t);
         if (items.length) html += `<div class="season-title">${t}</div>` + items.map(cardHtml).join('');
       });
-      const rest = filtered.filter(p => !used.has(p.id));
-      if (rest.length) html += `<div class="season-title">Otros</div>` + rest.map(cardHtml).join('');
       grid.innerHTML = html;
     } else {
       grid.innerHTML = filtered.map(cardHtml).join('');
@@ -1345,6 +1347,7 @@ function checkEditMode() {
     editMode = true;
     document.getElementById('edit-badge').classList.add('on');
     document.getElementById('adm-bar').classList.add('on');
+    document.getElementById('adm-plus').classList.add('on');
     guiaEditable(true);
     render();
     if (SHEET_VACIO) sembrarProductos();
@@ -1357,6 +1360,7 @@ function exitEditMode() {
   editMode = false;
   document.getElementById('edit-badge').classList.remove('on');
   document.getElementById('adm-bar').classList.remove('on');
+  document.getElementById('adm-plus').classList.remove('on');
   guiaEditable(false);
   render();
 }
@@ -1544,6 +1548,7 @@ render();
 
 // ═══ ADMINISTRACIÓN DE PRODUCTOS (Google Sheet "Productos") ═══════════════
 var SHEET_VACIO = false;
+var SHEET_URL = '';
 var GUIA_OVR = {};
 function toast(t){ var e=document.getElementById('adm-toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(function(){e.classList.remove('on');},3500); }
 function normPrecio(v){
@@ -1554,22 +1559,49 @@ function normPrecio(v){
 }
 function filaAProducto(r){
   var p = {id:Number(r.id), name:r.nombre||'', sub:r.variante||'', cat:r.categoria||'postres', desc:r.descripcion||'',
-           size:r.tamano||'', persons:r.personas||'', price:normPrecio(r.precio), kw:r.palabras_clave||''};
+           size:r.tamano||'', persons:r.personas||'', price:normPrecio(r.precio), kw:r.palabras_clave||'', sec:r.seccion||''};
   if (r.nota) p.note = r.nota;
   if (String(r.activo).toUpperCase()==='NO') p.active = false;
   return p;
 }
 function productoAFila(p){
   return {id:p.id, nombre:p.name, variante:p.sub||'', categoria:p.cat, descripcion:p.desc||'', tamano:p.size||'',
-          personas:p.persons||'', precio:p.price||'', nota:p.note||'', palabras_clave:p.kw||'', activo:p.active===false?'NO':'SI'};
+          personas:p.persons||'', precio:p.price||'', nota:p.note||'', palabras_clave:p.kw||'', activo:p.active===false?'NO':'SI', seccion:p.sec||''};
 }
 function api(body){
   body.pin = EDIT_PASS;
   return fetch(FOTOS_API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body)}).then(function(r){return r.json();});
 }
+var CAT_RANK = {};
+PRODUCTS_EMBEDDED.forEach(function(p){ if (!(p.cat in CAT_RANK)) CAT_RANK[p.cat] = Object.keys(CAT_RANK).length; });
+function ordenarProductos(){
+  var n = Object.keys(CAT_RANK).length + 1;
+  products = products.map(function(p,i){return [p,i];}).sort(function(a,b){
+    var ra = a[0].cat in CAT_RANK ? CAT_RANK[a[0].cat] : n, rb = b[0].cat in CAT_RANK ? CAT_RANK[b[0].cat] : n;
+    return ra - rb || a[1] - b[1];
+  }).map(function(x){return x[0];});
+}
+function campoSeccion(){
+  var t = document.getElementById('f-cat').value === 'temporada';
+  document.getElementById('f-sec-wrap').style.display = t ? 'block' : 'none';
+  var dl = document.getElementById('f-sec-list'), nombres = seccionesTemporada();
+  dl.innerHTML = nombres.map(function(x){return '<option value="'+x+'">';}).join('');
+}
+function seccionDe(p){
+  if (p.sec) return p.sec;
+  if (/navide/i.test(p.name)) return 'Navidad';
+  if (/muerto/i.test(p.name)) return 'Día de Muertos';
+  if (/reyes/i.test(p.name)) return 'Día de Reyes';
+  return 'Otros';
+}
+function seccionesTemporada(){
+  var base = ['Navidad','Día de Muertos','Día de Reyes'];
+  products.forEach(function(p){ if (p.cat==='temporada'){ var x = seccionDe(p); if (x!=='Otros' && base.indexOf(x)<0) base.push(x); } });
+  return base;
+}
 function aplicarProductos(rows){
   var list = rows.filter(function(r){return r.id!==''&&r.nombre;}).map(filaAProducto);
-  if (list.length) { products = list; return true; }
+  if (list.length) { products = list; ordenarProductos(); return true; }
   return false;
 }
 function cargarProductos(){
@@ -1582,6 +1614,7 @@ function cargarProductos(){
       SHEET_VACIO = false;
     } else { SHEET_VACIO = true; }
     GUIA_OVR = d.guia || {};
+    SHEET_URL = d.sheetUrl || '';
     aplicarGuia();
     render();
     if (editMode && SHEET_VACIO) sembrarProductos();
@@ -1594,14 +1627,33 @@ function sembrarProductos(){
     else toast('No se pudo cargar: ' + ((d&&d.error)||'error'));
   }).catch(function(){ toast('Sin conexión con el Sheet'); });
 }
+function setFilterTo(f){
+  var btn = document.querySelector('[onclick*="setFilter(\''+f+'\'"]');
+  if (f==='temporada') { var t=document.querySelector('[onclick*="switchView(\'temporada\'"]'); if (t) switchView('temporada',t); }
+  else if (btn) setFilter(f,btn);
+}
+function abrirMenuAdmin(){
+  if (!editMode) { checkEditMode(); if (!editMode) return; }
+  document.getElementById('menu-sheet').style.display = SHEET_URL ? 'block' : 'none';
+  document.getElementById('adm-menu').classList.add('on');
+}
+function menuNuevo(){ document.getElementById('adm-menu').classList.remove('on'); abrirEditor(0); }
+function menuEditar(){
+  document.getElementById('adm-menu').classList.remove('on');
+  var t=document.querySelector('[onclick*="switchView(\'catalogo\'"]'); if (t) switchView('catalogo',t);
+  toast('Usa Editar o Dar de baja en cada tarjeta');
+}
+function menuSheet(){ window.open(SHEET_URL,'_blank'); }
+function menuSalir(){ document.getElementById('adm-menu').classList.remove('on'); exitEditMode(); }
 function abrirEditor(id){
   var sel = document.getElementById('f-cat');
   if (!sel.options.length) Object.keys(catLabels).forEach(function(k){ var o=document.createElement('option'); o.value=k; o.textContent=catLabels[k]; sel.appendChild(o); });
   var p = id ? products.filter(function(x){return x.id===id;})[0] : {name:'',sub:'',cat:(activeFilter!=='todos'&&catLabels[activeFilter])?activeFilter:'postres',desc:'',size:'',persons:'',price:'',note:'',kw:''};
   document.getElementById('adm-title').textContent = id ? 'Editar producto' : 'Nuevo producto';
   document.getElementById('f-id').value = id||'';
+  document.getElementById('f-sec').value = p.sec||'';
   ['name','sub','desc','size','persons','price','note','kw'].forEach(function(k){ document.getElementById('f-'+k).value = p[k]||''; });
-  sel.value = p.cat;
+  sel.value = p.cat; campoSeccion();
   document.getElementById('adm-modal').classList.add('on');
 }
 function cerrarEditor(){ document.getElementById('adm-modal').classList.remove('on'); }
@@ -1614,6 +1666,7 @@ function guardarProducto(){
   var p = {id:id, name:v('name'), sub:v('sub'), cat:document.getElementById('f-cat').value, desc:v('desc'), size:v('size'),
            persons:v('persons'), price:normPrecio(v('price')), kw:v('kw')};
   if (v('note')) p.note = v('note');
+  if (p.cat==='temporada' && v('sec')) p.sec = v('sec');
   if (prev && prev.active===false) p.active = false;
   var precioViejo = prev ? prev.price : null;
   toast('Guardando…');
@@ -1621,6 +1674,8 @@ function guardarProducto(){
     if (!d || !d.ok) { toast('No se guardó: ' + ((d&&d.error)||'error')); return; }
     p.id = d.id;
     if (prev) products[products.indexOf(prev)] = p; else products.push(p);
+    ordenarProductos();
+    if (p.cat==='temporada') { setFilterTo('temporada'); } else if (activeFilter!=='todos' && activeFilter!==p.cat) { setFilterTo(p.cat); }
     cerrarEditor(); render(); toast(id ? 'Producto actualizado' : 'Producto agregado');
     if (precioViejo && precioViejo !== p.price) ofrecerCambioGuia(p, precioViejo);
   }).catch(function(){ toast('Sin conexión con el Sheet'); });
@@ -2129,13 +2184,23 @@ cargarProductos();
 
 <div class="adm-bar" id="adm-bar"><button onclick="abrirEditor(0)">＋ Nuevo producto</button></div>
 <div class="adm-toast" id="adm-toast"></div>
+<div class="adm-modal" id="adm-menu" onclick="if(event.target===this)this.classList.remove('on')">
+  <div class="adm-box adm-menu">
+    <h3>¿Qué quieres hacer?</h3>
+    <button onclick="menuNuevo()">＋ Agregar producto<small>Tú eliges la categoría y la app lo acomoda</small></button>
+    <button onclick="menuEditar()">✏️ Editar o dar de baja<small>Ve al catálogo y usa los botones de cada tarjeta</small></button>
+    <button id="menu-sheet" onclick="menuSheet()">📊 Abrir la base de datos<small>El Google Sheet, para editar como Excel</small></button>
+    <button onclick="menuSalir()">🚪 Salir de modo edición</button>
+  </div>
+</div>
 <div class="adm-modal" id="adm-modal" onclick="if(event.target===this)cerrarEditor()">
   <div class="adm-box">
     <h3 id="adm-title">Producto</h3>
     <input type="hidden" id="f-id">
     <label>Nombre</label><input id="f-name">
     <label>Variante / sabor (opcional)</label><input id="f-sub">
-    <label>Categoría</label><select id="f-cat"></select>
+    <label>Categoría (aquí aparecerá el producto)</label><select id="f-cat" onchange="campoSeccion()"></select>
+    <div id="f-sec-wrap" style="display:none"><label>Sección de Temporada (ej. Navidad, Día de Muertos; o una nueva)</label><input id="f-sec" list="f-sec-list"><datalist id="f-sec-list"></datalist></div>
     <label>Descripción</label><textarea id="f-desc"></textarea>
     <div class="adm-2">
       <div><label>Tamaño</label><input id="f-size" placeholder='8"'></div>
