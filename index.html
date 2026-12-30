@@ -177,6 +177,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',syste
 .beb-price{margin-left:auto;font-weight:700;font-size:15px}
 .beb-price.edit{outline:1px dashed #0071e3;padding:2px 8px;border-radius:8px;cursor:pointer}
 .beb-v img{width:100%;max-height:300px;object-fit:cover;border-radius:12px;margin-bottom:10px}
+.beb-foto{display:block;width:100%;height:36px;margin:0 0 10px;border-radius:10px;border:.5px dashed #0071e3;background:#f5f9ff;color:#0071e3;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
 .beb-v h5{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#6e6e73;margin:10px 0 4px}
 .beb-v ul,.beb-v ol{margin:0 0 0 18px;padding:0;font-size:14px;line-height:1.5}
 .beb-check{background:#fff8ed;border:.5px solid rgba(249,168,37,.4);color:#5c3d00;border-radius:10px;padding:8px 10px;font-size:12.5px;margin-top:10px}
@@ -1575,6 +1576,7 @@ function cargarFotosCompartidas() {
         });
         render();
         renderDesigns();
+        if (document.getElementById('bebidas-section').style.display==='block') renderBebidas();
       }
     })
     .catch(function(err){
@@ -1788,6 +1790,27 @@ const BEBIDAS=[{"id": "espresso", "name": "Espresso", "type": "cal", "season": "
 var BEB_FILTRO = 'todas';
 var BEB_FILTROS = [['todas','Todas'],['calientes','Calientes'],['frios','Fríos'],['frappes','Frappés'],['temporada','Temporada'],['bases','Bases']];
 function bebNorm(s){ return (s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+function bebImg(d, i){ var v = d.v[i]; return imgStore['beb_'+d.id+'_'+i] || (v.img ? BEBIDAS_IMG[v.img] : ''); }
+function bebFoto(id, i){
+  if (!editMode) { checkEditMode(); if (!editMode) return; }
+  var d = BEBIDAS.filter(function(x){return x.id===id;})[0];
+  var input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*';
+  input.onchange = function(e){
+    var file = e.target.files[0]; if (!file) return;
+    toast('Subiendo foto…');
+    resizeImage(file, 1600, 0.82).then(function(f){
+      var fd = new FormData(); fd.append('file', f); fd.append('upload_preset', 'jacobo_catalogo');
+      return fetch('https://api.cloudinary.com/v1_1/doh4x3jnz/image/upload', {method:'POST', body:fd}).then(function(r){return r.json();});
+    }).then(function(data){
+      if (data && data.secure_url) {
+        var key = 'beb_'+id+'_'+i; imgStore[key] = data.secure_url;
+        guardarFotoCompartida(key, data.secure_url);
+        abrirBebida(id); renderBebidas(); toast('Foto guardada');
+      } else { alert('Error al subir la imagen: ' + ((data&&data.error&&data.error.message)||'desconocido')); }
+    }).catch(function(){ alert('Error de conexión al subir la imagen.'); });
+  };
+  input.click();
+}
 function bebPrecio(d, i){ var k='bebida|'+d.id+'|'+i; return (k in GUIA_OVR) ? GUIA_OVR[k] : (d.v[i].price||''); }
 function bebCumple(d){
   var f = BEB_FILTRO, base = d.type!=='temp' && d.type!=='bases' && d.type!=='frappe';
@@ -1808,7 +1831,7 @@ function renderBebidas(){
     return words.every(function(w){return hay.indexOf(w)>=0;});
   });
   var cardHtml = function(d){
-    var img = null; d.v.forEach(function(v){ if (!img && v.img) img = BEBIDAS_IMG[v.img]; });
+    var img = ''; d.v.forEach(function(v,i){ if (!img) img = bebImg(d,i); });
     var tags = d.v.map(function(v,i){ var p = bebPrecio(d,i); return '<span class="beb-vtag">'+v.label+(v.size?' · '+v.size:'')+' · '+(p?'<b>'+p+'</b>':'<span class="beb-nop">sin precio</span>')+'</span>'; }).join('');
     var badge = {cal:'Caliente',frio:'Frío',ambos:'Caliente y frío',frappe:'Frappé',temp:'Temporada',bases:'Base'}[d.type];
     return '<div class="card beb-card" onclick="abrirBebida(\''+d.id+'\')">'+
@@ -1831,7 +1854,7 @@ function abrirBebida(id){
     var p = bebPrecio(d,i);
     h += '<div class="beb-v"><div class="beb-vh"><h4>'+v.label+(v.size?' · '+v.size:'')+'</h4>'+
       '<span class="beb-price'+(editMode?' edit':'')+'"'+(editMode?' onclick="editarPrecioBebida(\''+d.id+'\','+i+')"':'')+'>'+(p||'<span class="beb-nop">Sin precio'+(editMode?' · tocar para poner':'')+'</span>')+'</span></div>'+
-      (v.img?'<img src="'+BEBIDAS_IMG[v.img]+'" alt=""/>':'')+
+      (bebImg(d,i)?'<img src="'+bebImg(d,i)+'" alt=""/>':'')+(editMode?'<button class="beb-foto" onclick="bebFoto(\''+d.id+'\','+i+')">📷 '+(bebImg(d,i)?'Cambiar foto':'Agregar foto')+'</button>':'')+
       '<h5>Ingredientes</h5><ul>'+v.ing.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>'+
       (v.steps.length?'<h5>Procedimiento</h5><ol>'+v.steps.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ol>':'')+
       (v.quality?'<div class="beb-qual">'+v.quality+'</div>':'')+
